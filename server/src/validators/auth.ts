@@ -1,3 +1,4 @@
+
 import { z } from 'zod';
 
 export const loginSchema = z.object({
@@ -13,7 +14,7 @@ export const registerSchema = z.object({
     password: z.string().min(6, 'Password must be at least 6 characters'),
     name: z.string().min(2, 'Name must be at least 2 characters'),
     phone: z.string().optional(),
-    role: z.enum(['ADMIN', 'TEACHER', 'ACCOUNTANT', 'PARENT', 'STUDENT']).optional(),
+    role: z.enum(['TEACHER', 'PARENT']).optional(),
   }),
 });
 

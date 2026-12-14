@@ -52,8 +52,17 @@ export const registerUser = async (data: { email: string; password: string; name
   const existingUser = await prisma.user.findUnique({ where: { email: data.email } });
   if (existingUser) throw new AppError('Email already registered', 409);
 
-  const allowedRoles = ['PARENT', 'TEACHER', 'ADMIN'];
-  const role = data.role && allowedRoles.includes(data.role.toUpperCase()) ? data.role.toUpperCase() : 'PARENT';
+ const allowedRoles = ['PARENT', 'TEACHER'];
+const requestedRole = data.role?.toUpperCase();
+
+if (requestedRole && !allowedRoles.includes(requestedRole)) {
+  throw new AppError(
+    'Invalid registration role. Only PARENT and TEACHER registrations are allowed.',
+    400
+  );
+}
+
+const role = requestedRole || 'PARENT';
 
   const hashedPassword = await hashPassword(data.password);
   const user = await prisma.user.create({
@@ -79,7 +88,9 @@ export const refreshAccessToken = async (refreshToken: string) => {
   const decoded = verifyRefreshToken(refreshToken) as JwtPayload;
 
   const user = await prisma.user.findUnique({ where: { id: decoded.userId } });
-  if (!user || !user.isActive) throw new AppError('User not found or inactive', 401);
+  if (!user || !user.isActive || user.status !== 'APPROVED') {
+  throw new AppError('User not found, inactive, or not approved', 401);
+}
 
   const payload: JwtPayload = { userId: user.id, email: user.email, role: user.role as UserRole };
   const tokens = generateTokens(payload);
@@ -170,9 +181,24 @@ export const approveUser = async (userId: string, adminId: string) => {
   });
 
   await sendApprovalEmail(updated.email, updated.name, true);
-  
+
   const { firstName, lastName } = splitName(updated.name);
-  return { ...updated, firstName, lastName, role: normalizeRole(updated.role) };
+  return {
+  id: updated.id,
+  email: updated.email,
+  name: updated.name,
+  firstName,
+  lastName,
+  phone: updated.phone,
+  role: normalizeRole(updated.role),
+  avatar: updated.avatar,
+  isActive: updated.isActive,
+  status: updated.status,
+  approvedBy: updated.approvedBy,
+  approvedAt: updated.approvedAt,
+  createdAt: updated.createdAt,
+  updatedAt: updated.updatedAt,
+};
 };
 
 export const rejectUser = async (userId: string, adminId: string, reason: string) => {
@@ -192,9 +218,25 @@ export const rejectUser = async (userId: string, adminId: string, reason: string
   });
 
   await sendApprovalEmail(updated.email, updated.name, false, reason);
-  
+
   const { firstName, lastName } = splitName(updated.name);
-  return { ...updated, firstName, lastName, role: normalizeRole(updated.role) };
+ return {
+  id: updated.id,
+  email: updated.email,
+  name: updated.name,
+  firstName,
+  lastName,
+  phone: updated.phone,
+  role: normalizeRole(updated.role),
+  avatar: updated.avatar,
+  isActive: updated.isActive,
+  status: updated.status,
+  approvedBy: updated.approvedBy,
+  approvedAt: updated.approvedAt,
+  rejectionReason: updated.rejectionReason,
+  createdAt: updated.createdAt,
+  updatedAt: updated.updatedAt,
+};
 };
 
 export const toggleUserStatus = async (userId: string, adminId: string, isActive: boolean) => {
@@ -208,7 +250,24 @@ export const toggleUserStatus = async (userId: string, adminId: string, isActive
   });
 
   const { firstName, lastName } = splitName(updated.name);
-  return { ...updated, firstName, lastName, role: normalizeRole(updated.role) };
+  return {
+  id: updated.id,
+  email: updated.email,
+  name: updated.name,
+  firstName,
+  lastName,
+  phone: updated.phone,
+  role: normalizeRole(updated.role),
+  avatar: updated.avatar,
+  isActive: updated.isActive,
+  status: updated.status,
+  approvedBy: updated.approvedBy,
+  approvedAt: updated.approvedAt,
+  rejectionReason: updated.rejectionReason,
+  lastLogin: updated.lastLogin,
+  createdAt: updated.createdAt,
+  updatedAt: updated.updatedAt,
+};
 };
 
 export const sendApprovalEmail = async (email: string, name: string, approved: boolean, reason?: string) => {
@@ -217,7 +276,7 @@ export const sendApprovalEmail = async (email: string, name: string, approved: b
   const html = approved
     ? `<p>Dear ${name},</p><p>Your account has been <strong>approved</strong>. You can now log in at <a href="https://bettertomorrowschool.com/login">Better Tomorrow School</a>.</p>`
     : `<p>Dear ${name},</p><p>Your account has been <strong>rejected</strong>. Reason: ${reason || 'Not specified'}.</p>`;
-  
+
   try {
     await sendEmail({ to: email, subject, html });
   } catch (error) {

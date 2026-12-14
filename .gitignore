@@ -28,3 +28,12 @@ server/uploads/
 .DS_Store
 Thumbs.db
 *.log
+
+# Temporary local setup and testing scripts
+server/check-users.cjs
+server/create-super-admin.cjs
+server/inspect-test-account.cjs
+server/remove-test-account.cjs
+server/reset-super-admin.cjs
+server/test-admin-login.cjs
+server/test-admin-profile.cjs
