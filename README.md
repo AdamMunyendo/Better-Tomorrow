@@ -238,14 +238,30 @@ npm run dev:client
 
 ---
 
-## 🔐 Default Admin Credentials
+## Initial Super Admin Setup
 
-| Field | Value |
-|-------|-------|
-| **Email** | admin@bts.ac.ke |
-| **Password** | Admin@123 |
+This project does not provide default administrator credentials.
 
-> ⚠️ Change these credentials immediately in production!
+### First-time setup
+
+1. Configure PostgreSQL and apply the database migrations.
+2. Create the first Super Admin account using the authorized secure setup procedure.
+3. Use a unique, strong password of at least 16 characters.
+4. Verify that the account has the `SUPER_ADMIN` role and `APPROVED` status.
+
+### User registration and approval
+
+- Public registration is restricted to Parent and Teacher accounts.
+- New accounts require administrator approval before accessing protected features.
+- Administrator accounts must only be created through an authorized secure setup process.
+
+### Production security
+
+- Never publish passwords, JWT secrets, or database credentials.
+- Never commit `.env` files to Git.
+- Use strong, unique JWT secrets.
+- Use HTTPS in production.
+- Maintain regular database backups.
 
 ---
 
